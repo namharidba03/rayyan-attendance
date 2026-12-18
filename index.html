@@ -307,6 +307,43 @@
   .nc-cert, .nc-cert *{box-sizing:border-box;}
   .nc-footer{direction:ltr;}
   .nc-sig{direction:rtl;}
+
+  /* ---- v2: bismillah, ornaments, larger text, balanced header/footer ---- */
+  .nc-bismillah{font-family:'Aref Ruqaa','Amiri',serif;font-weight:700;font-size:32px;line-height:1.1;color:var(--brown-dark);margin:0 0 4px;display:flex;align-items:center;justify-content:center;gap:18px;width:100%;}
+  .nc-bismillah::before,.nc-bismillah::after{content:"";flex:0 0 150px;height:10px;background:linear-gradient(90deg,transparent,var(--gold) 35%,var(--gold) 65%,transparent);-webkit-mask:radial-gradient(circle at 50% 50%,#000 0 100%);}
+  .nc-bismillah span{color:var(--gold);font-size:18px;}
+  .nc-orn{width:62%;height:12px;margin:4px auto 6px;position:relative;background:linear-gradient(90deg,transparent,var(--gold) 15%,var(--gold) 46%,transparent 46%,transparent 54%,var(--gold) 54%,var(--gold) 85%,transparent) center/100% 2px no-repeat;}
+  .nc-orn::after{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;background:var(--red);border:1.5px solid var(--gold);transform:translate(-50%,-50%) rotate(45deg);}
+  .nc-header-grid{grid-template-columns:270px 1fr 270px;}
+  .nc-logo-block img{width:128px;}
+  .nc-gov-block .nc-l1{font-size:16px;}
+  .nc-gov-block .nc-l2{font-size:15px;}
+  .nc-gov-block .nc-l3{font-size:13px;}
+  .nc-cert .nc-verse{font-size:24px;margin:4px 0 2px;}
+  .nc-cert .nc-body-text{font-size:17.5px;line-height:1.65;}
+  .nc-cert .nc-tagline{font-size:20px;margin:4px 0 8px;}
+  .nc-cert .nc-granted-block{font-size:18px;line-height:1.6;}
+  .nc-cert .nc-student-name{font-size:29px;}
+  .nc-cert .nc-birth-clause{font-size:14.5px;}
+  .nc-cert .nc-achieve-line{font-size:18.5px;line-height:1.6;}
+  .nc-cert .nc-dua-text{font-size:15.5px;line-height:1.55;}
+  .nc-cert .nc-dua-final{font-size:17.5px;}
+  .nc-cert .nc-meta-item .nc-k{font-size:12px;}
+  .nc-cert .nc-meta-item .nc-v{font-size:15px;}
+  .nc-cert.nc-theme-khatm .nc-body-text,.nc-cert.nc-theme-hifz .nc-body-text{font-size:16px;line-height:1.55;}
+  .nc-cert.nc-theme-khatm .nc-tagline,.nc-cert.nc-theme-hifz .nc-tagline{font-size:19px;margin:4px 0 8px;}
+  .nc-cert.nc-theme-khatm .nc-granted-block,.nc-cert.nc-theme-hifz .nc-granted-block{font-size:17px;line-height:1.6;}
+  .nc-cert.nc-theme-khatm .nc-student-name,.nc-cert.nc-theme-hifz .nc-student-name{font-size:27px;}
+  .nc-cert.nc-theme-khatm .nc-achieve-line,.nc-cert.nc-theme-hifz .nc-achieve-line{font-size:16.5px;line-height:1.55;}
+  .nc-cert.nc-theme-khatm .nc-dua-text,.nc-cert.nc-theme-hifz .nc-dua-text{font-size:15px;line-height:1.5;}
+  .nc-cert.nc-theme-khatm .nc-dua-final,.nc-cert.nc-theme-hifz .nc-dua-final{font-size:16.5px;}
+  .nc-cert.nc-theme-khatm .nc-meta-item .nc-v,.nc-cert.nc-theme-hifz .nc-meta-item .nc-v{font-size:14px;}
+  .nc-footer{padding:0 30px;margin-bottom:26px;}
+  .nc-cert .nc-meta-row{margin:8px 0 12px;}
+  .nc-sig{font-size:13.5px;max-width:330px;}
+  .nc-sig::before{content:"";display:block;width:230px;max-width:100%;border-top:1.5px solid var(--brown);margin:0 auto 8px;}
+  .nc-qrbox svg{width:80px;height:80px;}
+  .nc-foot-line{font-size:11px;font-weight:600;color:var(--brown);bottom:44px;letter-spacing:.8px;}
   .nc-qrbox{display:inline-block;padding:5px;background:#F7EFDC;border:1.5px solid var(--brown);border-radius:6px;line-height:0;}
   .nc-qrbox svg{width:72px;height:72px;display:block;}
   @media print{
@@ -5667,6 +5704,7 @@ function printCertificate(record){
       <div class="nc-corner nc-c-bl">${NC_CORNER}</div><div class="nc-corner nc-c-br">${NC_CORNER}</div>
       <img class="nc-watermark" src="${NC_LOGO}" alt="">
       <div class="nc-content">
+        <div class="nc-bismillah"><span>❖</span>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ<span>❖</span></div>
         <div class="nc-header-grid">
           <div class="nc-logo-block"><img src="${NC_LOGO}" alt="شعار المركز"></div>
           <div class="nc-title-block">
@@ -5679,6 +5717,7 @@ function printCertificate(record){
             <div class="nc-l3">${ncEsc(occasion)}</div>
           </div>
         </div>
+        <div class="nc-orn"></div>
         <div class="nc-verse">إِنَّ هَٰذَا الْقُرْآنَ يَهْدِي لِلَّتِي هِيَ أَقْوَمُ</div>
         <div class="nc-stars">★ ★ ★</div>
         <div class="nc-body-text">${certIntroText(record.studentGender)}</div>
@@ -5696,7 +5735,8 @@ function printCertificate(record){
           <div class="nc-meta-item"><div class="nc-k">الفوج / المجموعة</div><div class="nc-v">${ncEsc(record.groupName||"—")}</div></div>
           <div class="nc-meta-item"><div class="nc-k">التاريخ</div><div class="nc-v">${ncDate(record.date)}</div></div>
         </div>
-        <div class="nc-footer">
+        <div class="nc-orn" style="margin-top:auto;margin-bottom:12px;"></div>
+        <div class="nc-footer" style="margin-top:0;">
           <div class="nc-sig"><div class="nc-role">المعلم(ة) المشرف(ة):</div><div class="nc-name">${ncEsc(teacherName)}</div></div>
           <div class="nc-qr-block"><div class="nc-qrbox">${ncQrSvg(verifyUrl)}</div><div class="nc-qr-caption">امسح للتحقق من الشهادة</div></div>
           <div class="nc-sig"><div class="nc-role">مدير مركز الريان لتحفيظ القرآن الكريم وعلومه:</div><div class="nc-name">${ncEsc(adminName)}</div></div>
