@@ -344,6 +344,73 @@
   .nc-sig::before{content:"";display:block;width:230px;max-width:100%;border-top:1.5px solid var(--brown);margin:0 auto 8px;}
   .nc-qrbox svg{width:80px;height:80px;}
   .nc-foot-line{font-size:11px;font-weight:600;color:var(--brown);bottom:44px;letter-spacing:.8px;}
+  /* ---- v3: classical Naskh font (Amiri) for body text ---- */
+  .nc-cert .nc-body-text,.nc-cert .nc-granted-block,.nc-cert .nc-achieve-line,.nc-cert .nc-dua-text,.nc-cert .nc-tagline,.nc-cert .nc-birth-clause,.nc-cert .nc-meta-item .nc-v{font-family:'Amiri','Cairo',serif;}
+  .nc-cert .nc-body-text{font-size:19.5px;line-height:1.7;}
+  .nc-cert .nc-tagline{font-size:22px;font-weight:700;}
+  .nc-cert .nc-granted-block{font-size:20px;}
+  .nc-cert .nc-student-name{font-size:32px;}
+  .nc-cert .nc-achieve-line{font-size:20px;line-height:1.65;}
+  .nc-cert .nc-dua-text{font-size:17.5px;line-height:1.6;}
+  .nc-cert .nc-birth-clause{font-size:16px;}
+  .nc-cert.nc-theme-khatm .nc-body-text,.nc-cert.nc-theme-hifz .nc-body-text{font-size:17.5px;line-height:1.55;}
+  .nc-cert.nc-theme-khatm .nc-tagline,.nc-cert.nc-theme-hifz .nc-tagline{font-size:20px;}
+  .nc-cert.nc-theme-khatm .nc-granted-block,.nc-cert.nc-theme-hifz .nc-granted-block{font-size:18px;line-height:1.55;}
+  .nc-cert.nc-theme-khatm .nc-student-name,.nc-cert.nc-theme-hifz .nc-student-name{font-size:29px;}
+  .nc-cert.nc-theme-khatm .nc-achieve-line,.nc-cert.nc-theme-hifz .nc-achieve-line{font-size:17.5px;line-height:1.5;}
+  .nc-cert.nc-theme-khatm .nc-dua-text,.nc-cert.nc-theme-hifz .nc-dua-text{font-size:16px;line-height:1.45;}
+  .nc-cert.nc-theme-khatm .nc-birth-clause,.nc-cert.nc-theme-hifz .nc-birth-clause{font-size:15px;}
+  .nc-cert{line-height:1.35;}
+  .nc-cert .nc-verse{line-height:1.5;margin:2px 0 0;}
+  .nc-cert .nc-dua-final{line-height:1.3;font-family:'Amiri',serif;}
+  .nc-cert .nc-meta-item .nc-v,.nc-cert .nc-meta-item .nc-k{line-height:1.3;}
+  .nc-cert .nc-student-name{line-height:1.25;}
+  .nc-cert .nc-cert-title-main{line-height:1.3;}
+  .nc-cert .nc-cert-title-sub{line-height:1.3;margin-top:-6px;}
+  .nc-cert .nc-title-block{margin-top:12px;}
+  .nc-cert .nc-bismillah{line-height:1.3;}
+  .nc-cert .nc-cert-title-main{font-size:54px;}
+  .nc-cert .nc-cert-title-sub{font-size:30px;}
+  .nc-cert .nc-bismillah{font-size:37px;line-height:1.2;}
+  .nc-cert .nc-verse{font-size:27px;}
+  .nc-qrbox svg{width:72px;height:72px;}
+  .nc-footer{margin-bottom:22px;}
+  .nc-cert .nc-qr-caption{font-size:9px;margin-top:2px;}
+  .nc-cert .nc-qrbox svg{width:66px;height:66px;}
+  .nc-cert .nc-cert-title-sub{margin-top:-2px;}
+  .nc-cert .nc-footer{margin-bottom:18px;}
+  .nc-cert .nc-foot-line{bottom:42px;}
+  .nc-cert .nc-qr-caption{font-size:8.5px;margin-top:1px;}
+  .nc-cert.nc-theme-khatm .nc-meta-row,.nc-cert.nc-theme-hifz .nc-meta-row{margin:4px 0 8px;}
+  .nc-cert.nc-theme-khatm .nc-dua-final,.nc-cert.nc-theme-hifz .nc-dua-final{margin-top:2px;}
+  .nc-fit{display:flex;flex-direction:column;align-items:center;width:100%;flex:1 1 auto;min-height:0;}
+  @media print{
+    html,body{margin:0 !important;padding:0 !important;height:auto !important;}
+    body.printing-cert > *:not(.cert-print-area):not(script):not(style){display:none !important;}
+    body.printing-cert .cert-print-area{height:792px;overflow:hidden;page-break-after:avoid;page-break-inside:avoid;}
+  }
+  .nc-orn{margin:3px auto 4px;}
+  .nc-orn.nc-orn-foot{margin-top:auto;margin-bottom:6px;}
+  .nc-cert .nc-fit{width:100%;}
+  .nc-cert .nc-header-grid{margin-bottom:0;}
+  .nc-cert .nc-verse{margin:0;}
+  .nc-cert .nc-stars{margin:0;line-height:1.1;}
+  .nc-cert .nc-tagline{margin:2px 0 4px;}
+  .nc-cert .nc-meta-row{margin:6px 0 6px;}
+  .nc-cert .nc-dua-final{margin-top:1px;}
+  .nc-cert .nc-foot-line{bottom:42px;left:0;right:0;width:100%;text-align:center;white-space:nowrap;font-size:10.5px;line-height:1.2;direction:ltr;}
+  .nc-cert .nc-footer{margin-bottom:18px;}
+  /* ---- v4: ALL 7 types share exactly the same layout/sizes ---- */
+  .nc-cert[class*="nc-theme-"] .nc-body-text{font-size:17.5px;line-height:1.55;margin-bottom:4px;}
+  .nc-cert[class*="nc-theme-"] .nc-tagline{font-size:20px;margin:4px 0 8px;}
+  .nc-cert[class*="nc-theme-"] .nc-granted-block{font-size:18px;line-height:1.55;margin-bottom:3px;}
+  .nc-cert[class*="nc-theme-"] .nc-student-name{font-size:29px;}
+  .nc-cert[class*="nc-theme-"] .nc-birth-clause{font-size:15px;}
+  .nc-cert[class*="nc-theme-"] .nc-achieve-line{font-size:17.5px;line-height:1.5;margin-bottom:4px;}
+  .nc-cert[class*="nc-theme-"] .nc-dua-text{font-size:16px;line-height:1.45;margin-bottom:3px;}
+  .nc-cert[class*="nc-theme-"] .nc-dua-final{font-size:16.5px;margin-top:2px;}
+  .nc-cert[class*="nc-theme-"] .nc-meta-item .nc-v{font-size:14px;}
+  .nc-cert[class*="nc-theme-"] .nc-meta-row{margin:4px 0 8px;}
   .nc-qrbox{display:inline-block;padding:5px;background:#F7EFDC;border:1.5px solid var(--brown);border-radius:6px;line-height:0;}
   .nc-qrbox svg{width:72px;height:72px;display:block;}
   @media print{
@@ -5703,7 +5770,7 @@ function printCertificate(record){
       <div class="nc-corner nc-c-tl">${NC_CORNER}</div><div class="nc-corner nc-c-tr">${NC_CORNER}</div>
       <div class="nc-corner nc-c-bl">${NC_CORNER}</div><div class="nc-corner nc-c-br">${NC_CORNER}</div>
       <img class="nc-watermark" src="${NC_LOGO}" alt="">
-      <div class="nc-content">
+      <div class="nc-content"><div class="nc-fit">
         <div class="nc-bismillah"><span>❖</span>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ<span>❖</span></div>
         <div class="nc-header-grid">
           <div class="nc-logo-block"><img src="${NC_LOGO}" alt="شعار المركز"></div>
@@ -5735,20 +5802,53 @@ function printCertificate(record){
           <div class="nc-meta-item"><div class="nc-k">الفوج / المجموعة</div><div class="nc-v">${ncEsc(record.groupName||"—")}</div></div>
           <div class="nc-meta-item"><div class="nc-k">التاريخ</div><div class="nc-v">${ncDate(record.date)}</div></div>
         </div>
-        <div class="nc-orn" style="margin-top:auto;margin-bottom:12px;"></div>
+        <div class="nc-orn nc-orn-foot"></div>
         <div class="nc-footer" style="margin-top:0;">
           <div class="nc-sig"><div class="nc-role">المعلم(ة) المشرف(ة):</div><div class="nc-name">${ncEsc(teacherName)}</div></div>
           <div class="nc-qr-block"><div class="nc-qrbox">${ncQrSvg(verifyUrl)}</div><div class="nc-qr-caption">امسح للتحقق من الشهادة</div></div>
           <div class="nc-sig"><div class="nc-role">مدير مركز الريان لتحفيظ القرآن الكريم وعلومه:</div><div class="nc-name">${ncEsc(adminName)}</div></div>
         </div>
-      </div>
+      </div></div>
       <div class="nc-foot-line">Markaz Al-Rayyan litahfeedh Al-Quran Al-Kareem wa Uloomih · Djibouti · تأسست عام 2014</div>
     </div>`;
+  ncFit();
+  if(document.fonts && document.fonts.ready){ document.fonts.ready.then(ncFit).catch(()=>{}); }
   document.body.classList.add("printing-cert");
   setTimeout(() => {
+    ncFit();
     window.print();
     setTimeout(() => { document.body.classList.remove("printing-cert"); }, 500);
-  }, 250);
+  }, 600);
+}
+
+/* Keeps EVERY certificate inside ONE page: measures the real content height and scales it down only if needed */
+function ncFit(){
+  const pa = document.getElementById("certPrintArea");
+  const fit = pa && pa.querySelector(".nc-fit");
+  if(!fit) return;
+  const prev = pa.getAttribute("style") || "";
+  const onPrint = document.body.classList.contains("printing-cert");
+  if(!onPrint) pa.style.cssText = "display:block;position:absolute;left:-9999px;top:0;visibility:hidden;";
+  const cont = fit.parentElement, cs = getComputedStyle(cont);
+  const avail = cont.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const BUF = 0;                         // small safety gap above the bottom line
+  const orn = fit.querySelector(".nc-orn-foot");
+  fit.style.transform = "none"; fit.style.transformOrigin = "top center";
+  fit.style.flex = "none";
+  if(orn) orn.style.marginTop = "0";
+  let z = 1;
+  for(let i=0; i<30; i++){
+    fit.style.width = (100 / z) + "%";
+    fit.style.height = "auto";
+    const N = fit.offsetHeight;           // natural content height (layout px)
+    if(N * z <= avail - BUF || z <= 0.6) break;
+    z = Math.max(0.6, Math.min(z - 0.01, (avail - BUF) / N));
+  }
+  if(orn) orn.style.marginTop = "";
+  fit.style.height = (avail / z) + "px";
+  fit.style.transform = z < 1 ? "scale(" + z + ")" : "none";
+  fit.style.flex = "";
+  if(!onPrint) pa.setAttribute("style", prev);
 }
 
 /* ---------- Public verification page (opened from the certificate QR code) ---------- */
