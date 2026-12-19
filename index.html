@@ -411,6 +411,11 @@
   .nc-cert[class*="nc-theme-"] .nc-dua-final{font-size:16.5px;margin-top:2px;}
   .nc-cert[class*="nc-theme-"] .nc-meta-item .nc-v{font-size:14px;}
   .nc-cert[class*="nc-theme-"] .nc-meta-row{margin:4px 0 8px;}
+  .nc-cert .nc-content{padding-bottom:222px;}
+  .nc-bottom{position:absolute;left:0;right:0;bottom:76px;padding:0 82px;display:flex;flex-direction:column;align-items:center;}
+  .nc-bottom .nc-orn{width:62%;margin:0 auto 6px;}
+  .nc-cert .nc-bottom .nc-footer{margin:0;width:100%;padding:0 30px;}
+  .nc-cert .nc-foot-line{bottom:54px;}
   .nc-qrbox{display:inline-block;padding:5px;background:#F7EFDC;border:1.5px solid var(--brown);border-radius:6px;line-height:0;}
   .nc-qrbox svg{width:72px;height:72px;display:block;}
   @media print{
@@ -5802,26 +5807,37 @@ function printCertificate(record){
           <div class="nc-meta-item"><div class="nc-k">الفوج / المجموعة</div><div class="nc-v">${ncEsc(record.groupName||"—")}</div></div>
           <div class="nc-meta-item"><div class="nc-k">التاريخ</div><div class="nc-v">${ncDate(record.date)}</div></div>
         </div>
-        <div class="nc-orn nc-orn-foot"></div>
-        <div class="nc-footer" style="margin-top:0;">
+      </div></div>
+      <div class="nc-bottom">
+        <div class="nc-orn"></div>
+        <div class="nc-footer">
           <div class="nc-sig"><div class="nc-role">المعلم(ة) المشرف(ة):</div><div class="nc-name">${ncEsc(teacherName)}</div></div>
           <div class="nc-qr-block"><div class="nc-qrbox">${ncQrSvg(verifyUrl)}</div><div class="nc-qr-caption">امسح للتحقق من الشهادة</div></div>
           <div class="nc-sig"><div class="nc-role">مدير مركز الريان لتحفيظ القرآن الكريم وعلومه:</div><div class="nc-name">${ncEsc(adminName)}</div></div>
         </div>
-      </div></div>
+      </div>
       <div class="nc-foot-line">Markaz Al-Rayyan litahfeedh Al-Quran Al-Kareem wa Uloomih · Djibouti · تأسست عام 2014</div>
     </div>`;
-  ncFit();
-  if(document.fonts && document.fonts.ready){ document.fonts.ready.then(ncFit).catch(()=>{}); }
-  document.body.classList.add("printing-cert");
-  setTimeout(() => {
+  const go = () => {
     ncFit();
-    window.print();
-    setTimeout(() => { document.body.classList.remove("printing-cert"); }, 500);
-  }, 600);
+    document.body.classList.add("printing-cert");
+    setTimeout(() => {
+      ncFit();
+      window.print();
+      setTimeout(() => { document.body.classList.remove("printing-cert"); }, 500);
+    }, 400);
+  };
+  let started = false;
+  const once = () => { if(!started){ started = true; go(); } };
+  setTimeout(once, 2500);   // never wait longer than this for web fonts
+  if(document.fonts && document.fonts.load){
+    Promise.all(['400 20px "Amiri"','700 20px "Amiri"','700 30px "Aref Ruqaa"','700 14px "Cairo"'].map(f => document.fonts.load(f, "بسم الله الرحمن الرحيم")))
+      .then(() => document.fonts.ready).then(once).catch(once);
+  } else once();
 }
 
-/* Keeps EVERY certificate inside ONE page: measures the real content height and scales it down only if needed */
+/* Keeps the certificate body inside ONE page: the footer (QR, signatures, bottom line) is pinned to the bottom,
+   and the text above it is scaled down only if it is too tall (e.g. long names / wide fallback fonts). */
 function ncFit(){
   const pa = document.getElementById("certPrintArea");
   const fit = pa && pa.querySelector(".nc-fit");
@@ -5831,23 +5847,17 @@ function ncFit(){
   if(!onPrint) pa.style.cssText = "display:block;position:absolute;left:-9999px;top:0;visibility:hidden;";
   const cont = fit.parentElement, cs = getComputedStyle(cont);
   const avail = cont.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-  const BUF = 0;                         // small safety gap above the bottom line
-  const orn = fit.querySelector(".nc-orn-foot");
-  fit.style.transform = "none"; fit.style.transformOrigin = "top center";
-  fit.style.flex = "none";
-  if(orn) orn.style.marginTop = "0";
+  fit.style.transform = "none"; fit.style.transformOrigin = "top center"; fit.style.flex = "none";
   let z = 1;
-  for(let i=0; i<30; i++){
+  for(let i=0; i<40; i++){
     fit.style.width = (100 / z) + "%";
     fit.style.height = "auto";
-    const N = fit.offsetHeight;           // natural content height (layout px)
-    if(N * z <= avail - BUF || z <= 0.6) break;
-    z = Math.max(0.6, Math.min(z - 0.01, (avail - BUF) / N));
+    const N = fit.offsetHeight;
+    if(N * z <= avail || z <= 0.55) break;
+    z = Math.max(0.55, Math.min(z - 0.01, avail / N));
   }
-  if(orn) orn.style.marginTop = "";
   fit.style.height = (avail / z) + "px";
   fit.style.transform = z < 1 ? "scale(" + z + ")" : "none";
-  fit.style.flex = "";
   if(!onPrint) pa.setAttribute("style", prev);
 }
 
