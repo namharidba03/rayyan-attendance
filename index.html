@@ -416,6 +416,7 @@
   .nc-bottom .nc-orn{width:62%;margin:0 auto 6px;}
   .nc-cert .nc-bottom .nc-footer{margin:0;width:100%;padding:0 30px;}
   .nc-cert .nc-foot-line{bottom:54px;}
+  .nc-cert[class*="nc-theme-"] .nc-meta-row{margin:12px 0 8px;padding-top:7px;border-top:1px solid var(--gold);}
   .nc-qrbox{display:inline-block;padding:5px;background:#F7EFDC;border:1.5px solid var(--brown);border-radius:6px;line-height:0;}
   .nc-qrbox svg{width:72px;height:72px;display:block;}
   @media print{
@@ -5843,10 +5844,11 @@ function ncFit(){
   const fit = pa && pa.querySelector(".nc-fit");
   if(!fit) return;
   const prev = pa.getAttribute("style") || "";
-  const onPrint = document.body.classList.contains("printing-cert");
-  if(!onPrint) pa.style.cssText = "display:block;position:absolute;left:-9999px;top:0;visibility:hidden;";
+  /* The print area is display:none on screen, so ALWAYS show it off-screen while measuring */
+  pa.style.cssText = "display:block;position:absolute;left:-9999px;top:0;visibility:hidden;";
   const cont = fit.parentElement, cs = getComputedStyle(cont);
   const avail = cont.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  if(!(avail > 100)){ pa.setAttribute("style", prev); return; }
   fit.style.transform = "none"; fit.style.transformOrigin = "top center"; fit.style.flex = "none";
   let z = 1;
   for(let i=0; i<40; i++){
@@ -5858,7 +5860,7 @@ function ncFit(){
   }
   fit.style.height = (avail / z) + "px";
   fit.style.transform = z < 1 ? "scale(" + z + ")" : "none";
-  if(!onPrint) pa.setAttribute("style", prev);
+  pa.setAttribute("style", prev);
 }
 
 /* ---------- Public verification page (opened from the certificate QR code) ---------- */
