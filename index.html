@@ -5457,6 +5457,7 @@ const CERT_TYPES = {
   "ختم":    {label:"شهادة ختم القرآن الكريم", color:"#1E3A6B", theme:"nc-theme-khatm", prefix:"KHT", title:["شهادة","ختم القرآن الكريم"], kind:"khatm"},
   "إتمام":  {label:"شهادة إتمام حفظ القرآن الكريم", color:"#0F5C3F", theme:"nc-theme-hifz", prefix:"HFZ", title:["شهادة","إتمام حفظ القرآن"], kind:"hifz"},
   "حفظ":    {label:"شهادة حفظ أجزاء", color:"#388E3C", theme:"nc-theme-hifz", prefix:"HJZ", title:["شهادة","حفظ أجزاء من القرآن"], kind:"parts"},
+  "مستوى":  {label:"وثيقة اعتماد المستوى", color:"#1F6F3D", theme:"nc-theme-hifz", prefix:"LVL", title:["وثيقة","اعتماد المستوى"], kind:"level", internal:true},
   "مشاركة": {label:"شهادة مشاركة", color:"#4A5568", theme:"nc-theme-mushareka", prefix:"MSH", title:["شهادة","مشاركة"], kind:"part"}
 };
 const NC_MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
@@ -5477,6 +5478,7 @@ function ncRecipientLabel(r){
   return NC_RECIPIENTS[rt] || "الطالب(ة)";
 }
 function ncAchieve(r){
+  if(r.type==="مستوى") return r.customText;   // built internally by printLevelCertificate (already escaped)
   if(r.customText && r.customText.trim()) return ncEsc(r.customText.trim());
   if(!r.v){ return ncEsc(r.text||""); }   // old certificates keep their saved text
   const f = r.studentGender==="أنثى", s = f?"ها":"ه";
@@ -5485,7 +5487,7 @@ function ncAchieve(r){
   const cd = r.completionDate ? `، وذلك بتاريخ <b>${ncDate(r.completionDate)}</b>م` : "";
   const that = f?"بأنها":"بأنه";
   if(cfg.kind==="khatm"){
-    return `تشهد إدارة المركز ${that} ${f?"ختمت":"ختم"} القرآن الكريم كاملاً تلاوةً وتجويداً بإتقان وحسن أداء${cd}، سائلين الله تعالى أن يجعله حجّةً ${f?"لها لا عليها":"له لا عليه"}، وأن يرزق${s} الثبات على كتابه إلى يوم الدين`;
+    return `يشهد مركز الريان لتحفيظ القرآن الكريم وعلومه ${that} ${f?"ختمت":"ختم"} القرآن الكريم كاملاً للمرة الأولى${cd}، سائلين الله تعالى أن يجعل${s} حجّةً ${f?"لها لا عليها":"له لا عليه"}، وأن يرزق${s} الثبات على كتابه إلى يوم الدين`;
   }
   if(cfg.kind==="hifz"){
     return `تشهد إدارة المركز ${that} ${f?"أتمّت":"أتمّ"} حفظ القرآن الكريم كاملاً عن ظهر قلب، حفظاً وضبطاً وإتقاناً${cd}${tier?`، بإجازة قدرها <b>${tier}</b>`:""}، سائلين الله تعالى أن يجعل${s} من أهل القرآن الذين هم أهله وخاصته`;
@@ -5537,7 +5539,7 @@ function renderAdminCertificates(c){
       <div class="row">
         <div><label>نوع الشهادة</label>
           <select id="certType">
-            ${Object.entries(CERT_TYPES).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join("")}
+            ${Object.entries(CERT_TYPES).filter(([k,v])=>!v.internal).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join("")}
           </select>
         </div>
         <div><label>تاريخ الإصدار</label><input type="date" id="certDate" value="${todayStr()}"></div>
@@ -5580,6 +5582,17 @@ function renderAdminCertificates(c){
         <label>نص الإنجاز <span style="color:var(--muted);font-weight:normal;font-size:12px;">(اتركه فارغاً ليُكتب تلقائياً حسب نوع الشهادة، أو اكتب نصاً خاصاً)</span></label>
         <textarea id="certText" rows="2" style="width:100%;font-family:inherit;padding:8px;border:1px solid var(--border);border-radius:8px;"></textarea>
       </div>
+      <details style="margin-top:10px;border:1px solid var(--border);border-radius:8px;padding:8px 10px;">
+        <summary style="cursor:pointer;font-weight:bold;">✏️ تعديل النصوص الثابتة للشهادة <span style="color:var(--muted);font-weight:normal;font-size:12px;">(اختياري — اترك الحقل فارغاً ليُستخدم النص الرسمي المكتوب فيه)</span></summary>
+        <div style="margin-top:8px;display:grid;gap:8px;">
+          <div><label>الآية</label><input id="fxVerse" style="width:100%" placeholder="إِنَّ هَٰذَا الْقُرْآنَ يَهْدِي لِلَّتِي هِيَ أَقْوَمُ"></div>
+          <div><label>النص التمهيدي</label><textarea id="fxIntro" rows="2" style="width:100%;font-family:inherit;padding:8px;border:1px solid var(--border);border-radius:8px;" placeholder="القرآن الكريم دستور أمتنا ومصدر عزها؛ فحينما تمسكت به أمة الإسلام قادت الدنيا إلى الفلاح والصلاح، وها هو ذا كتاب الله بين أيدينا، فهنيئاً لمن حفظه وعاش في كنفه واتخذه منهاجاً لحياته."></textarea></div>
+          <div><label>السطر الأوسط</label><input id="fxTagline" style="width:100%" placeholder="تكريم في الدنيا ... وتكريم في الآخرة"></div>
+          <div><label>عبارة التقديم (قبل الاسم)</label><input id="fxGranted" style="width:100%" placeholder="تسرّ إدارة مركز الريان لتحفيظ القرآن الكريم وعلومه بتقديم هذه الشهادة إلى الطالب:"></div>
+          <div><label>الدعاء الأول</label><textarea id="fxDua" rows="2" style="width:100%;font-family:inherit;padding:8px;border:1px solid var(--border);border-radius:8px;" placeholder="نسأل الله عز وجل أن يحفظه بالقرآن، وأن يعافيه، وأن يوسع رزقه، وأن يبارك له في أهله، وأن يحشره يوم القيامة في موكب المصطفى ﷺ"></textarea></div>
+          <div><label>الدعاء الأخير</label><input id="fxDuaFinal" style="width:100%" placeholder="اللهم نوّر بالقرآن قلوبنا، واحفظ بالقرآن بيوتنا، وأعزّ بالقرآن بلادنا"></div>
+        </div>
+      </details>
       <button class="btn-green" style="margin-top:12px;" id="certGenerateBtn">📜 إصدار وطباعة الشهادة</button>
       <div id="certMsg"></div>
     </div>
@@ -5675,7 +5688,11 @@ function renderAdminCertificates(c){
       dob: (kind==="khatm"||kind==="hifz") ? $q("ncDob").value : "",
       pob: (kind==="khatm"||kind==="hifz") ? $q("ncPob").value.trim() : "",
       completionDate: (kind==="khatm"||kind==="hifz") ? $q("ncComp").value : "",
-      occasion: $q("ncOccasion").value.trim(), customText: $q("certText").value.trim()
+      occasion: $q("ncOccasion").value.trim(), customText: $q("certText").value.trim(),
+      fx: {
+        verse: $q("fxVerse").value.trim(), intro: $q("fxIntro").value.trim(), tagline: $q("fxTagline").value.trim(),
+        granted: $q("fxGranted").value.trim(), dua: $q("fxDua").value.trim(), duaFinal: $q("fxDuaFinal").value.trim()
+      }
     };
     DB.certificates.push(record);
     saveDB(DB);
@@ -5768,6 +5785,7 @@ function printCertificate(record){
   const dua = fem
     ? "نسأل الله عز وجل أن يحفظها بالقرآن، وأن يعافيها، وأن يوسع رزقها، وأن يبارك لها في أهلها، وأن يحشرها يوم القيامة في موكب المصطفى ﷺ"
     : "نسأل الله عز وجل أن يحفظه بالقرآن، وأن يعافيه، وأن يوسع رزقه، وأن يبارك له في أهله، وأن يحشره يوم القيامة في موكب المصطفى ﷺ";
+  const fx = record.fx || {};
   const verifyUrl = `${CERT_VERIFY_BASE}?verify=${encodeURIComponent(record.number)}`;
 
   document.getElementById("certPrintArea").innerHTML = `
@@ -5791,18 +5809,18 @@ function printCertificate(record){
           </div>
         </div>
         <div class="nc-orn"></div>
-        <div class="nc-verse">إِنَّ هَٰذَا الْقُرْآنَ يَهْدِي لِلَّتِي هِيَ أَقْوَمُ</div>
+        <div class="nc-verse">${ncEsc(fx.verse) || "إِنَّ هَٰذَا الْقُرْآنَ يَهْدِي لِلَّتِي هِيَ أَقْوَمُ"}</div>
         <div class="nc-stars">★ ★ ★</div>
-        <div class="nc-body-text">${certIntroText(record.studentGender)}</div>
-        <div class="nc-tagline">تكريم في الدنيا ... وتكريم في الآخرة</div>
+        <div class="nc-body-text">${ncEsc(fx.intro) || certIntroText(record.studentGender)}</div>
+        <div class="nc-tagline">${ncEsc(fx.tagline) || "تكريم في الدنيا ... وتكريم في الآخرة"}</div>
         <div class="nc-granted-block">
-          تسرّ إدارة مركز الريان لتحفيظ القرآن الكريم وعلومه بتقديم هذه الشهادة إلى ${ncEsc(ncRecipientLabel(record))}:
+          ${ncEsc(fx.granted) || ("تسرّ إدارة مركز الريان لتحفيظ القرآن الكريم وعلومه بتقديم هذه الشهادة إلى " + ncEsc(ncRecipientLabel(record)) + ":")}
           <span class="nc-student-name">${ncEsc(record.studentName)}</span>
           ${birth ? `<span class="nc-birth-clause">${birth}</span>` : ""}
         </div>
         <div class="nc-achieve-line">${ncAchieve(record)}</div>
-        <div class="nc-dua-text">${dua}</div>
-        <div class="nc-dua-final">اللهم نوّر بالقرآن قلوبنا، واحفظ بالقرآن بيوتنا، وأعزّ بالقرآن بلادنا</div>
+        <div class="nc-dua-text">${ncEsc(fx.dua) || dua}</div>
+        <div class="nc-dua-final">${ncEsc(fx.duaFinal) || "اللهم نوّر بالقرآن قلوبنا، واحفظ بالقرآن بيوتنا، وأعزّ بالقرآن بلادنا"}</div>
         <div class="nc-meta-row">
           <div class="nc-meta-item"><div class="nc-k">رقم الشهادة</div><div class="nc-v">${ncEsc(record.number)}</div></div>
           <div class="nc-meta-item"><div class="nc-k">الفوج / المجموعة</div><div class="nc-v">${ncEsc(record.groupName||"—")}</div></div>
@@ -5813,7 +5831,7 @@ function printCertificate(record){
         <div class="nc-orn"></div>
         <div class="nc-footer">
           <div class="nc-sig"><div class="nc-role">المعلم(ة) المشرف(ة):</div><div class="nc-name">${ncEsc(teacherName)}</div></div>
-          <div class="nc-qr-block"><div class="nc-qrbox">${ncQrSvg(verifyUrl)}</div><div class="nc-qr-caption">امسح للتحقق من الشهادة</div></div>
+          <div class="nc-qr-block">${record.noQr?'<div style="height:96px"></div>':`<div class="nc-qrbox">${ncQrSvg(verifyUrl)}</div><div class="nc-qr-caption">امسح للتحقق من الشهادة</div>`}</div>
           <div class="nc-sig"><div class="nc-role">مدير مركز الريان لتحفيظ القرآن الكريم وعلومه:</div><div class="nc-name">${ncEsc(adminName)}</div></div>
         </div>
       </div>
@@ -6581,44 +6599,17 @@ function renderMemorizationModule(c, eligibleStudents, readOnly, teacherGroup){
 }
 
 function printLevelCertificate(student, level){
-  const teacherName = DB.groups.find(g=>g.id===student.groupId)?.teacherName || "—";
-  const adminName = DB.mainAdminName || "إدارة المركز";
-  document.getElementById("certPrintArea").innerHTML = `
-    <div class="cert-sheet" style="--cert-color:#1F6F3D;">
-      <div class="cert-checker-frame">
-        <div class="cert-checker top"></div><div class="cert-checker bottom"></div>
-        <div class="cert-checker left"></div><div class="cert-checker right"></div>
-      </div>
-      <div class="cert-gold-line"></div>
-      <div class="cert-frame-inner"></div>
-      <div class="cert-content">
-        <div class="cert-top-row">
-          <div class="cert-logo-circle"><img src="${LOGO_B64}" alt="شعار"></div>
-          <div class="cert-top-text">
-            <div class="cert-country">جمهورية جيبوتي</div>
-            <div class="cert-center-name-lg">مركز الريان لتحفيظ القرآن الكريم وعلومه</div>
-          </div>
-        </div>
-        <div class="cert-title-block">
-          <div class="cert-title-main">وثيقة اعتماد</div>
-        </div>
-        <p class="cert-intro" style="margin-top:10px;">يشهد مركز الريان لتحفيظ القرآن الكريم وعلومه بأن ${studentWord(student)}:</p>
-        <p class="cert-award-sentence"><strong>${student.name}</strong></p>
-        <p class="cert-detail-text">قد أتمّ${student.gender==="أنثى"?"ت":""} بنجاح جميع تقييمات <strong>${level.name}</strong> (من الجزء ${level.juzFrom} إلى الجزء ${level.juzTo})،
-        وأبدى${student.gender==="أنثى"?"ت":""} مستوى مرضياً في الحفظ والمراجعة، ويحق له${student.gender==="أنثى"?"ا":""} الانتقال إلى المستوى التالي — بإذن الله.</p>
-        <p class="cert-dua">وفقه الله وسدده في مسيرة حفظ كتابه الكريم</p>
-        <div class="cert-sign-row">
-          <div>مدير(ة) المركز:<strong>${adminName}</strong></div>
-          <div>المعلم(ة) المسؤول(ة):<strong>${teacherName}</strong></div>
-        </div>
-        <div class="cert-footer2">تأسست عام 2014م · Markaz Al-Rayyan Iltahfeedh Al-Quran Al-Kareem wa Uloomih · Djibouti</div>
-      </div>
-    </div>`;
-  document.body.classList.add("printing-cert");
-  setTimeout(() => {
-    window.print();
-    setTimeout(() => { document.body.classList.remove("printing-cert"); }, 500);
-  }, 150);
+  const f = student.gender==="أنثى";
+  const g = DB.groups.find(x=>x.id===student.groupId);
+  const text = `قد أتمّ${f?"ت":""} بنجاح جميع تقييمات <strong>${ncEsc(level.name)}</strong> (من الجزء ${level.juzFrom} إلى الجزء ${level.juzTo})،
+        و${f?"أبدت":"أبدى"} مستوى مرضياً في الحفظ والمراجعة، ويحق له${f?"ا":""} الانتقال إلى المستوى التالي — بإذن الله.`;
+  printCertificate({
+    type:"مستوى", v:2, noQr:true, number:"—",
+    studentName: student.name, studentGender: student.gender,
+    groupName: g ? g.name : "", date: todayStr(),
+    occasion: level.name,
+    customText: text
+  });
 }
 
 function renderAdminView(c){
