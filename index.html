@@ -248,6 +248,10 @@
     margin:6px 0 10px; text-align:center;
   }
 
+  .nc-photo-zone{ display:flow-root; }
+  .nc-photo{ float:left; width:104px; height:130px; margin:2px 0 4px 14px; padding:2px; background:#fff; border:2px solid var(--gold); border-radius:3px; box-sizing:border-box; }
+  .nc-photo img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .nc-blank{ display:inline-block; min-width:150px; border-bottom:1.5px dotted #444; height:1em; vertical-align:baseline; }
   .nc-granted-block{ font-size:17.5px; line-height:1.75; color:var(--ink); max-width:900px; margin-bottom:4px; text-align:center; }
   .nc-student-name{
     font-family:'Amiri',serif; font-weight:700; font-size:26px; color:var(--red);
@@ -2944,6 +2948,7 @@ Nous vous remercions.`,
     nextStudentSeq: 1,
     certificates: [],
     certSeqByYear: {},
+    certSeqByType: {},
     studentsPublic: {},
     exams: {},
     examResults: {},
@@ -3049,6 +3054,7 @@ function migrateDB(db){
   if(db.feeReceiptTemplatePartial === undefined) db.feeReceiptTemplatePartial = defaultDB().feeReceiptTemplatePartial;
   if(!db.certificates) db.certificates = [];
   if(!db.certSeqByYear) db.certSeqByYear = {};
+  if(!db.certSeqByType) db.certSeqByType = {};
   if(!db.studentsPublic) db.studentsPublic = {};
   if(!db.exams) db.exams = {};
   if(Array.isArray(db.exams)){
@@ -5484,7 +5490,7 @@ function ncAchieve(r){
   const f = r.studentGender==="أنثى", s = f?"ها":"ه";
   const cfg = CERT_TYPES[r.type] || CERT_TYPES["تفوق"];
   const rank = ncEsc(r.rank), juz = ncEsc(r.juz), tier = ncEsc(r.tier);
-  const cd = r.completionDate ? `، وذلك بتاريخ <b>${ncDate(r.completionDate)}</b>م` : "";
+  const cd = r.completionDate ? `، وذلك بتاريخ <b>${ncDate(r.completionDate)}</b>م` : ((cfg.kind==="khatm"||cfg.kind==="hifz") ? `، وذلك بتاريخ <span class="nc-blank"></span>م` : "");
   const that = f?"بأنها":"بأنه";
   if(cfg.kind==="khatm"){
     return `يشهد مركز الريان لتحفيظ القرآن الكريم وعلومه ${that} ${f?"ختمت":"ختم"} القرآن الكريم كاملاً للمرة الأولى${cd}، سائلين الله تعالى أن يجعل${s} حجّةً ${f?"لها لا عليها":"له لا عليه"}، وأن يرزق${s} الثبات على كتابه إلى يوم الدين`;
@@ -5510,25 +5516,56 @@ function ncAchieve(r){
 }
 
 function nextCertNumber(year, type){
+  // Continuous sequence per certificate type: the year changes, the count never restarts (KHT-2026-007 -> KHT-2027-008)
   const prefix = (CERT_TYPES[type]||{}).prefix || "MRJ";
-  const key = prefix+"-"+year;
-  let n = DB.certSeqByYear[key] || 0, num;
+  const re = new RegExp("^"+prefix+"-\\d{4}-(\\d+)$");
+  let n = (DB.certSeqByType && DB.certSeqByType[prefix]) || 0;
+  DB.certificates.forEach(c => { const m = re.exec(c.number||""); if(m) n = Math.max(n, parseInt(m[1],10)); });
+  let num;
   do{ n++; num = `${prefix}-${year}-${String(n).padStart(3,"0")}`; }
   while(DB.certificates.some(c=>c.number===num));
-  DB.certSeqByYear[key] = n;
+  if(!DB.certSeqByType) DB.certSeqByType = {};
+  DB.certSeqByType[prefix] = n;
   return num;
 }
 
+function ncPhotoFromFile(file){
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onerror = () => rej(new Error("read"));
+    fr.onload = () => {
+      const im = new Image();
+      im.onerror = () => rej(new Error("img"));
+      im.onload = () => {
+        const W = 240, H = 300, c = document.createElement("canvas"); c.width = W; c.height = H;
+        const x = c.getContext("2d"), s = Math.max(W/im.width, H/im.height), w = im.width*s, hh = im.height*s;
+        x.fillStyle = "#fff"; x.fillRect(0,0,W,H); x.drawImage(im, (W-w)/2, (H-hh)/2, w, hh);
+        res(c.toDataURL("image/jpeg", 0.78));
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+function ncNewVKey(r){ return r.number + "~" + Math.random().toString(36).slice(2,8); }
 function certVerifyPush(r){
+  const base = { name: r.studentName||"", type: (CERT_TYPES[r.type]||{}).label||r.type, date: r.date||"",
+    group: r.groupName||"", rl: ncRecipientLabel(r), at: r.createdAt||"" };
   try{
-    return firebase.database().ref("certVerify/"+r.number).set({
-      name: r.studentName||"", type: (CERT_TYPES[r.type]||{}).label||r.type, date: r.date||"",
-      group: r.groupName||"", rl: ncRecipientLabel(r), at: r.createdAt||""
-    });
+    const db = firebase.database();
+    if(r.vkey){
+      const full = Object.assign({}, base, { dob:r.dob||"", pob:r.pob||"", comp:r.completionDate||"", photo:r.photo||"" });
+      return Promise.all([ db.ref("certVerify/"+r.number).set(base), db.ref("certVerify/"+r.vkey).set(full) ]);
+    }
+    return db.ref("certVerify/"+r.number).set(base);
   }catch(e){ return Promise.reject(e); }
 }
-function certVerifyRemove(number){
-  try{ return firebase.database().ref("certVerify/"+number).remove(); }catch(e){ return Promise.resolve(); }
+function certVerifyRemove(r){
+  try{
+    const db = firebase.database();
+    const keys = [r.number].concat(r.vkey ? [r.vkey] : []);
+    return Promise.all(keys.map(k => db.ref("certVerify/"+k).remove()));
+  }catch(e){ return Promise.resolve(); }
 }
 
 function renderAdminCertificates(c){
@@ -5571,9 +5608,13 @@ function renderAdminCertificates(c){
         <div id="ncTierWrap"><label id="ncTierLbl">التقدير</label><input id="ncTier" placeholder="ممتاز"></div>
       </div>
       <div id="ncKhatmBox" class="row" style="margin-top:8px;display:none;">
-        <div><label>تاريخ الميلاد</label><input type="date" id="ncDob"></div>
-        <div><label>مدينة الميلاد</label><input id="ncPob" placeholder="جيبوتي"></div>
-        <div><label id="ncCompLbl">تاريخ الختم / الإتمام</label><input type="date" id="ncComp"></div>
+        <div><label>تاريخ الميلاد <span style="color:var(--muted);font-size:12px;">(اختياري)</span></label><input type="date" id="ncDob"></div>
+        <div><label>مدينة الميلاد <span style="color:var(--muted);font-size:12px;">(اختياري)</span></label><input id="ncPob" placeholder="جيبوتي"></div>
+        <div><label><span id="ncCompLbl">تاريخ الختم / الإتمام</span> <span style="color:var(--muted);font-size:12px;">(اختياري — إن تُرك فارغاً يُطبع سطر منقّط للكتابة باليد)</span></label><input type="date" id="ncComp"></div>
+        <div style="flex:1 1 100%;"><label>📷 صورة الطالب/ة <span style="color:var(--muted);font-size:12px;">(اختياري — تُطبع على الشهادة وتظهر عند مسح QR)</span></label>
+          <input type="file" id="ncPhoto" accept="image/*">
+          <span id="ncPhotoPrev"></span>
+        </div>
       </div>
       <div class="row" style="margin-top:8px;">
         <div style="flex:1 1 100%;"><label>المناسبة (تظهر أعلى الشهادة)</label><input id="ncOccasion" style="width:100%" value="حفل تكريم الطلاب المتميزين لعام ${yr}"></div>
@@ -5655,6 +5696,18 @@ function renderAdminCertificates(c){
   $q("certType").onchange = updateFields;
   $q("ncRecipType").onchange = updateFields;
   updateFields();
+  let ncPhotoData = "";
+  $q("ncPhoto").onchange = async () => {
+    const f = $q("ncPhoto").files[0];
+    ncPhotoData = "";
+    $q("ncPhotoPrev").innerHTML = "";
+    if(!f) return;
+    try{
+      ncPhotoData = await ncPhotoFromFile(f);
+      $q("ncPhotoPrev").innerHTML = `<img src="${ncPhotoData}" style="width:60px;height:75px;object-fit:cover;border-radius:4px;border:1px solid var(--border);vertical-align:middle;margin:0 8px;"> <button type="button" class="btn-outline btn-sm" id="ncPhotoDel">إزالة</button>`;
+      $q("ncPhotoDel").onclick = () => { ncPhotoData = ""; $q("ncPhoto").value = ""; $q("ncPhotoPrev").innerHTML = ""; };
+    }catch(e){ $q("ncPhotoPrev").innerHTML = `<span style="color:var(--error)">تعذّر قراءة الصورة</span>`; }
+  };
 
   $q("certGenerateBtn").onclick = () => {
     const msg = $q("certMsg");
@@ -5688,14 +5741,17 @@ function renderAdminCertificates(c){
       dob: (kind==="khatm"||kind==="hifz") ? $q("ncDob").value : "",
       pob: (kind==="khatm"||kind==="hifz") ? $q("ncPob").value.trim() : "",
       completionDate: (kind==="khatm"||kind==="hifz") ? $q("ncComp").value : "",
+      photo: (kind==="khatm"||kind==="hifz") ? ncPhotoData : "",
       occasion: $q("ncOccasion").value.trim(), customText: $q("certText").value.trim(),
       fx: {
         verse: $q("fxVerse").value.trim(), intro: $q("fxIntro").value.trim(), tagline: $q("fxTagline").value.trim(),
         granted: $q("fxGranted").value.trim(), dua: $q("fxDua").value.trim(), duaFinal: $q("fxDuaFinal").value.trim()
       }
     };
+    if(record.photo) record.vkey = ncNewVKey(record);
     DB.certificates.push(record);
     saveDB(DB);
+    ncPhotoData = ""; $q("ncPhoto").value = ""; $q("ncPhotoPrev").innerHTML = "";
     msg.innerHTML = `<div class="msg ok">تم إصدار الشهادة رقم ${number}</div>`;
     certVerifyPush(record).catch(err=>{
       console.error("certVerify:", err);
@@ -5718,7 +5774,8 @@ function renderAdminCertificates(c){
         <td class="name-cell">${r.studentName} ${r.studentCode?`<span style="color:var(--muted);font-size:11px;">(${r.studentCode})</span>`:""}</td>
         <td><span class="badge" style="background:${CERT_TYPES[r.type]?.color||'var(--gold)'};font-size:11px;">${CERT_TYPES[r.type]?.label||r.type}</span></td>
         <td>${r.date}</td>
-        <td><button class="btn-outline btn-sm no-print" data-reprint="${r.id}">🖨️ طباعة</button></td>
+        <td><button class="btn-outline btn-sm no-print" data-reprint="${r.id}">🖨️ طباعة</button>
+          ${(CERT_TYPES[r.type]||{}).kind==="khatm"||(CERT_TYPES[r.type]||{}).kind==="hifz" ? `<button class="btn-outline btn-sm no-print" data-edit-cert="${r.id}">✏️ تكميل البيانات</button>` : ""}</td>
         <td><button class="btn-danger btn-sm no-print" data-del-cert="${r.id}">حذف</button></td>
       </tr>`).join("");
     $q("certHistoryBody").innerHTML = rows || `<tr><td colspan="6" style="color:var(--muted)">لا توجد شهادات صادرة بعد</td></tr>`;
@@ -5728,13 +5785,16 @@ function renderAdminCertificates(c){
         printCertificate(r);
       };
     });
+    document.querySelectorAll("[data-edit-cert]").forEach(btn=>{
+      btn.onclick = () => ncEditKhatm(DB.certificates.find(x=>x.id===btn.dataset.editCert), drawHistory, $q("certMsg"));
+    });
     document.querySelectorAll("[data-del-cert]").forEach(btn=>{
       btn.onclick = () => {
         const r = DB.certificates.find(x=>x.id===btn.dataset.delCert);
         showConfirm(`حذف الشهادة رقم ${r.number} (${r.studentName})؟ لا يمكن التراجع عن هذا الإجراء.`, () => {
           DB.certificates = DB.certificates.filter(x=>x.id!==r.id);
           saveDB(DB);
-          certVerifyRemove(r.number);
+          certVerifyRemove(r);
           drawHistory();
         });
       };
@@ -5766,6 +5826,42 @@ function ncQrSvg(text){
 }
 const NC_CORNER = `<svg viewBox="0 0 64 64"><path d="M4,60 C4,30 4,4 34,4" fill="none" stroke="var(--brown)" stroke-width="3"/><path d="M4,48 C4,26 26,4 48,4" fill="none" stroke="var(--gold)" stroke-width="1.6"/><circle cx="8" cy="8" r="4" fill="var(--red)"/></svg>`;
 
+function ncEditKhatm(r, done, msgEl){
+  if(!r) return;
+  const ov = document.createElement("div");
+  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px;";
+  const isComp = (CERT_TYPES[r.type]||{}).kind==="khatm" ? "تاريخ ختم القرآن" : "تاريخ إتمام الحفظ";
+  ov.innerHTML = `<div class="card" style="max-width:440px;width:100%;max-height:90vh;overflow:auto;">
+    <h2>✏️ تكميل بيانات الشهادة ${ncEsc(r.number)}</h2>
+    <div style="color:var(--muted);margin-bottom:8px;">${ncEsc(r.studentName)}</div>
+    <label>${isComp}</label><input type="date" id="ekComp" value="${ncEsc(r.completionDate||"")}" style="width:100%">
+    <label style="margin-top:8px;display:block;">تاريخ الميلاد</label><input type="date" id="ekDob" value="${ncEsc(r.dob||"")}" style="width:100%">
+    <label style="margin-top:8px;display:block;">مدينة الميلاد</label><input id="ekPob" value="${ncEsc(r.pob||"")}" style="width:100%">
+    <label style="margin-top:8px;display:block;">📷 الصورة</label>
+    <input type="file" id="ekPhoto" accept="image/*"> <span id="ekPrev">${r.photo?`<img src="${r.photo}" style="width:50px;height:62px;object-fit:cover;border-radius:4px;vertical-align:middle;">`:""}</span>
+    <label style="margin-top:8px;display:block;"><input type="checkbox" id="ekRm"> إزالة الصورة الحالية</label>
+    <div style="margin-top:12px;display:flex;gap:8px;">
+      <button class="btn-green" id="ekSave">💾 حفظ وطباعة</button><button class="btn-outline" id="ekCancel">إلغاء</button>
+    </div></div>`;
+  document.body.appendChild(ov);
+  const g = id => ov.querySelector("#"+id);
+  let newPhoto = null;
+  g("ekPhoto").onchange = async () => {
+    const f = g("ekPhoto").files[0]; if(!f) return;
+    try{ newPhoto = await ncPhotoFromFile(f); g("ekPrev").innerHTML = `<img src="${newPhoto}" style="width:50px;height:62px;object-fit:cover;border-radius:4px;vertical-align:middle;">`; }catch(e){}
+  };
+  g("ekCancel").onclick = () => ov.remove();
+  g("ekSave").onclick = () => {
+    r.completionDate = g("ekComp").value; r.dob = g("ekDob").value; r.pob = g("ekPob").value.trim();
+    if(g("ekRm").checked){ r.photo = ""; }
+    if(newPhoto) r.photo = newPhoto;
+    if(r.photo && !r.vkey) r.vkey = ncNewVKey(r);
+    saveDB(DB);
+    certVerifyPush(r).catch(err => { console.error(err); if(msgEl) msgEl.innerHTML = `<div class="msg err">⚠️ تم الحفظ لكن تعذّر تحديث رابط التحقق (QR).</div>`; });
+    ov.remove(); if(done) done();
+    printCertificate(r);
+  };
+}
 function printCertificate(record){
   const cfg = CERT_TYPES[record.type] || CERT_TYPES["تفوق"];
   const fem = record.studentGender === "أنثى";
@@ -5786,7 +5882,8 @@ function printCertificate(record){
     ? "نسأل الله عز وجل أن يحفظها بالقرآن، وأن يعافيها، وأن يوسع رزقها، وأن يبارك لها في أهلها، وأن يحشرها يوم القيامة في موكب المصطفى ﷺ"
     : "نسأل الله عز وجل أن يحفظه بالقرآن، وأن يعافيه، وأن يوسع رزقه، وأن يبارك له في أهله، وأن يحشره يوم القيامة في موكب المصطفى ﷺ";
   const fx = record.fx || {};
-  const verifyUrl = `${CERT_VERIFY_BASE}?verify=${encodeURIComponent(record.number)}`;
+  const verifyUrl = `${CERT_VERIFY_BASE}?verify=${encodeURIComponent(record.vkey || record.number)}`;
+  const photoHtml = (isKH && record.photo) ? `<div class="nc-photo"><img src="${record.photo}" alt=""></div>` : "";
 
   document.getElementById("certPrintArea").innerHTML = `
     <div class="nc-cert ${cfg.theme}">
@@ -5813,12 +5910,14 @@ function printCertificate(record){
         <div class="nc-stars">★ ★ ★</div>
         <div class="nc-body-text">${ncEsc(fx.intro) || certIntroText(record.studentGender)}</div>
         <div class="nc-tagline">${ncEsc(fx.tagline) || "تكريم في الدنيا ... وتكريم في الآخرة"}</div>
+        <div class="nc-photo-zone">${photoHtml}
         <div class="nc-granted-block">
           ${ncEsc(fx.granted) || ("تسرّ إدارة مركز الريان لتحفيظ القرآن الكريم وعلومه بتقديم هذه الشهادة إلى " + ncEsc(ncRecipientLabel(record)) + ":")}
           <span class="nc-student-name">${ncEsc(record.studentName)}</span>
           ${birth ? `<span class="nc-birth-clause">${birth}</span>` : ""}
         </div>
         <div class="nc-achieve-line">${ncAchieve(record)}</div>
+        </div>
         <div class="nc-dua-text">${ncEsc(fx.dua) || dua}</div>
         <div class="nc-dua-final">${ncEsc(fx.duaFinal) || "اللهم نوّر بالقرآن قلوبنا، واحفظ بالقرآن بيوتنا، وأعزّ بالقرآن بلادنا"}</div>
         <div class="nc-meta-row">
@@ -5897,12 +5996,16 @@ function renderVerifyPage(num){
     body().innerHTML = `
       <div class="msg ok" style="font-size:16px;font-weight:bold;">✅ شهادة صحيحة صادرة من مركز الريان</div>
       <table style="margin-top:12px;text-align:right;">
-        <tr><td>الرقم</td><td><strong>${ncEsc(num)}</strong></td></tr>
+        <tr><td>الرقم</td><td><strong>${ncEsc(String(num).split("~")[0])}</strong></td></tr>
         <tr><td>${ncEsc(d.rl||"الطالب")}</td><td><strong>${ncEsc(d.name)}</strong></td></tr>
         <tr><td>نوع الشهادة</td><td>${ncEsc(d.type)}</td></tr>
         ${d.group?`<tr><td>الفوج</td><td>${ncEsc(d.group)}</td></tr>`:""}
-        <tr><td>التاريخ</td><td>${ncDate(d.date)}</td></tr>
-      </table>`;
+        ${d.dob?`<tr><td>تاريخ الميلاد</td><td>${ncDate(d.dob)}</td></tr>`:""}
+        ${d.pob?`<tr><td>مدينة الميلاد</td><td>${ncEsc(d.pob)}</td></tr>`:""}
+        ${d.comp?`<tr><td>تاريخ الختم / الإتمام</td><td>${ncDate(d.comp)}</td></tr>`:""}
+        <tr><td>تاريخ الشهادة</td><td>${ncDate(d.date)}</td></tr>
+      </table>
+      ${d.photo && /^data:image\/jpeg;base64,/.test(d.photo) ? `<img src="${d.photo}" alt="" style="width:120px;height:150px;object-fit:cover;border-radius:6px;border:2px solid var(--gold);margin-top:12px;">` : ""}`;
   }).catch(err=>{
     body().innerHTML = `<div class="msg err">تعذّر التحقق الآن: ${ncEsc(err && err.message || "")}</div>`;
   });
