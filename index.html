@@ -5612,7 +5612,7 @@ function renderAdminCertificates(c){
         <div><label>تاريخ الميلاد <span style="color:var(--muted);font-size:12px;">(اختياري)</span></label><input type="date" id="ncDob"></div>
         <div><label>مدينة الميلاد <span style="color:var(--muted);font-size:12px;">(اختياري)</span></label><input id="ncPob" placeholder="جيبوتي"></div>
         <div><label><span id="ncCompLbl">تاريخ الختم / الإتمام</span> <span style="color:var(--muted);font-size:12px;">(اختياري — إن تُرك فارغاً يُطبع سطر منقّط للكتابة باليد)</span></label><input type="date" id="ncComp"></div>
-        <div style="flex:1 1 100%;"><label>📷 صورة الطالب/ة <span style="color:var(--muted);font-size:12px;">(اختياري، مقاس 3×4 سم — إن لم تُرفع يُطبع إطار فارغ للصق الصورة)</span></label>
+        <div style="flex:1 1 100%;"><label>📷 صورة الطالب/ة <span style="color:var(--muted);font-size:12px;">(اختياري — لا تُطبع على الشهادة، تظهر فقط عند مسح QR)</span></label>
           <input type="file" id="ncPhoto" accept="image/*">
           <span id="ncPhotoPrev"></span>
         </div>
@@ -5884,7 +5884,7 @@ function printCertificate(record){
     : "نسأل الله عز وجل أن يحفظه بالقرآن، وأن يعافيه، وأن يوسع رزقه، وأن يبارك له في أهله، وأن يحشره يوم القيامة في موكب المصطفى ﷺ";
   const fx = record.fx || {};
   const verifyUrl = `${CERT_VERIFY_BASE}?verify=${encodeURIComponent(record.vkey || record.number)}`;
-  const photoHtml = !isKH ? "" : (record.photo ? `<div class="nc-photo"><img src="${record.photo}" alt=""></div>` : `<div class="nc-photo"><div class="nc-photo-empty">صورة<br>٣ × ٤ سم</div></div>`);
+  const photoHtml = "";   // photo is NOT printed on the certificate (kept only for the QR verification page)
 
   document.getElementById("certPrintArea").innerHTML = `
     <div class="nc-cert ${cfg.theme}">
