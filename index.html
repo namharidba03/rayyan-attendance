@@ -5618,6 +5618,10 @@ function renderAdminCertificates(c){
         </div>
       </div>
       <div class="row" style="margin-top:8px;">
+        <div><label>التوقيع (الجهة اليسرى)</label>
+          <select id="ncSigner"><option value="">تلقائي (النائب لشهادتي الختم والإتمام، والمعلم للبقية)</option><option value="teacher">المعلم(ة) المشرف(ة)</option><option value="deputy">نائب مركز الريان</option></select></div>
+      </div>
+      <div class="row" style="margin-top:8px;">
         <div style="flex:1 1 100%;"><label>المناسبة (تظهر أعلى الشهادة)</label><input id="ncOccasion" style="width:100%" value="حفل تكريم الطلاب المتميزين لعام ${yr}"></div>
       </div>
       <div style="margin-top:10px;">
@@ -5743,6 +5747,7 @@ function renderAdminCertificates(c){
       pob: (kind==="khatm"||kind==="hifz") ? $q("ncPob").value.trim() : "",
       completionDate: (kind==="khatm"||kind==="hifz") ? $q("ncComp").value : "",
       photo: (kind==="khatm"||kind==="hifz") ? ncPhotoData : "",
+      signer: $q("ncSigner").value,
       occasion: $q("ncOccasion").value.trim(), customText: $q("certText").value.trim(),
       fx: {
         verse: $q("fxVerse").value.trim(), intro: $q("fxIntro").value.trim(), tagline: $q("fxTagline").value.trim(),
@@ -5883,6 +5888,7 @@ function printCertificate(record){
     ? "نسأل الله عز وجل أن يحفظها بالقرآن، وأن يعافيها، وأن يوسع رزقها، وأن يبارك لها في أهلها، وأن يحشرها يوم القيامة في موكب المصطفى ﷺ"
     : "نسأل الله عز وجل أن يحفظه بالقرآن، وأن يعافيه، وأن يوسع رزقه، وأن يبارك له في أهله، وأن يحشره يوم القيامة في موكب المصطفى ﷺ";
   const fx = record.fx || {};
+  const useDeputy = record.signer==="deputy" || (!record.signer && isKH);
   const verifyUrl = `${CERT_VERIFY_BASE}?verify=${encodeURIComponent(record.vkey || record.number)}`;
   const photoHtml = "";   // photo is NOT printed on the certificate (kept only for the QR verification page)
 
@@ -5930,7 +5936,7 @@ function printCertificate(record){
       <div class="nc-bottom">
         <div class="nc-orn"></div>
         <div class="nc-footer">
-          <div class="nc-sig"><div class="nc-role">المعلم(ة) المشرف(ة):</div><div class="nc-name">${ncEsc(teacherName)}</div></div>
+          <div class="nc-sig">${useDeputy ? '<div class="nc-role">نائب مركز الريان:</div><div class="nc-name">أ. أيوب عبدالله علي</div>' : `<div class="nc-role">المعلم(ة) المشرف(ة):</div><div class="nc-name">${ncEsc(teacherName)}</div>`}</div>
           <div class="nc-qr-block">${record.noQr?'<div style="height:96px"></div>':`<div class="nc-qrbox">${ncQrSvg(verifyUrl)}</div><div class="nc-qr-caption">امسح للتحقق من الشهادة</div>`}</div>
           <div class="nc-sig"><div class="nc-role">مدير مركز الريان لتحفيظ القرآن الكريم وعلومه:</div><div class="nc-name">${ncEsc(adminName)}</div></div>
         </div>
